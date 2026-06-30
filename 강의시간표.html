@@ -1,0 +1,613 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>디지털배움터 강의 시간표</title>
+<style>
+  :root{
+    --bg:#FAF7F2;
+    --surface:#FFFFFF;
+    --ink:#2B2A28;
+    --muted:#8A8478;
+    --accent:#C97D34;
+    --accent-soft:#F3E1CC;
+    --sage:#6B8F71;
+    --sage-soft:#E4ECE3;
+    --line:#E5E0D5;
+    --danger:#B65C4A;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--ink);
+    font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:720px;margin:0 auto;padding:24px 16px 80px;}
+  header{margin-bottom:20px;}
+  .eyebrow{
+    font-size:12px;letter-spacing:.12em;color:var(--accent);
+    text-transform:uppercase;font-weight:700;margin-bottom:4px;
+  }
+  h1{
+    font-family:"Noto Serif KR",serif;
+    font-size:26px;margin:0 0 2px;font-weight:700;
+  }
+  .sub{color:var(--muted);font-size:13px;margin:0;}
+
+  .card{
+    background:var(--surface);
+    border:1px solid var(--line);
+    border-radius:14px;
+    padding:18px;
+    margin-bottom:16px;
+  }
+  .card h2{
+    font-size:14px;margin:0 0 12px;font-weight:700;
+    display:flex;align-items:center;gap:6px;
+  }
+
+  /* 정산 스텁 (signature element) */
+  .payslip{
+    background:linear-gradient(135deg,var(--ink) 0%, #41372C 100%);
+    color:#F4EFE6;
+    border-radius:14px;
+    padding:20px;
+    margin-bottom:16px;
+    position:relative;
+    overflow:hidden;
+  }
+  .payslip::after{
+    content:"";
+    position:absolute;right:-30px;top:-30px;width:120px;height:120px;
+    border-radius:50%;background:rgba(201,125,52,.25);
+  }
+  .payslip .month-nav{
+    display:flex;align-items:center;justify-content:space-between;
+    font-size:13px;color:#D8CFBE;margin-bottom:14px;position:relative;z-index:1;
+  }
+  .payslip .month-nav button{
+    background:rgba(255,255,255,.1);border:none;color:#F4EFE6;
+    width:28px;height:28px;border-radius:8px;font-size:14px;cursor:pointer;
+  }
+  .payslip .total{
+    font-family:"Noto Serif KR",serif;
+    font-size:32px;font-weight:700;position:relative;z-index:1;
+  }
+  .payslip .total span{font-size:14px;font-weight:400;color:#D8CFBE;margin-left:6px;}
+  .payslip .meta{
+    display:flex;gap:18px;margin-top:12px;font-size:12px;color:#D8CFBE;position:relative;z-index:1;
+  }
+  .payslip .meta b{color:#F4EFE6;font-size:14px;display:block;font-family:"Noto Serif KR",serif;}
+
+  label{font-size:12px;color:var(--muted);display:block;margin-bottom:4px;}
+  input,select{
+    width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:8px;
+    font-size:14px;background:#FCFAF6;color:var(--ink);font-family:inherit;
+  }
+  input:focus,select:focus{outline:2px solid var(--accent);outline-offset:1px;}
+  .row{display:flex;gap:10px;margin-bottom:10px;}
+  .row > div{flex:1;}
+  .btn{
+    background:var(--accent);color:#fff;border:none;border-radius:8px;
+    padding:11px 16px;font-size:14px;font-weight:700;cursor:pointer;width:100%;
+  }
+  .btn:active{opacity:.85;}
+  .btn-ghost{
+    background:transparent;border:1px solid var(--line);color:var(--muted);
+  }
+
+  .search-box{position:relative;margin-bottom:14px;}
+  .search-box input{padding-left:36px;}
+  .search-box::before{
+    content:"🔍";position:absolute;left:11px;top:50%;transform:translateY(-50%);
+    font-size:13px;opacity:.6;
+  }
+
+  .day-group{margin-bottom:6px;}
+  .day-label{
+    font-size:12px;color:var(--muted);font-weight:700;margin:14px 0 6px 2px;
+    display:flex;align-items:center;gap:6px;
+  }
+  .day-label.today{color:var(--accent);}
+  .lec-item{
+    background:var(--surface);border:1px solid var(--line);border-radius:10px;
+    padding:12px 14px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;
+    gap:10px;
+  }
+  .lec-item.today-item{border-color:var(--accent);background:var(--accent-soft);}
+  .lec-main{flex:1;min-width:0;}
+  .lec-name{font-weight:700;font-size:14px;margin-bottom:2px;}
+  .lec-detail{font-size:12px;color:var(--muted);}
+  .lec-pay{font-size:13px;color:var(--sage);font-weight:700;white-space:nowrap;}
+  .lec-del{
+    background:none;border:none;color:var(--danger);font-size:16px;cursor:pointer;
+    padding:4px 6px;line-height:1;
+  }
+  .empty{
+    text-align:center;color:var(--muted);font-size:13px;padding:30px 0;
+  }
+  .sync-status{
+    font-size:11px;color:var(--muted);text-align:center;margin-top:10px;
+  }
+  .sync-status.ok{color:var(--sage);}
+  .sync-status.err{color:var(--danger);}
+  details summary{cursor:pointer;font-size:12px;color:var(--muted);}
+  .toast{
+    position:fixed;bottom:20px;left:50%;transform:translateX(-50%);
+    background:var(--ink);color:#fff;padding:10px 18px;border-radius:20px;
+    font-size:13px;opacity:0;transition:opacity .25s;pointer-events:none;z-index:50;
+  }
+  .toast.show{opacity:1;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="eyebrow">디지털배움터</div>
+    <h1>강의 시간표</h1>
+    <p class="sub">두리's 스케줄 · 자동 시급 정산</p>
+  </header>
+
+  <div class="payslip">
+    <div class="month-nav">
+      <button onclick="changeMonth(-1)">‹</button>
+      <span id="monthLabel">2026년 6월</span>
+      <button onclick="changeMonth(1)">›</button>
+    </div>
+    <div class="total" id="monthTotal">0<span>원</span></div>
+    <div class="meta">
+      <div><b id="monthHours">0</b>시간</div>
+      <div><b id="monthCount">0</b>건</div>
+      <div><b id="hourlyWageDisplay">0</b>원/시</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>⚙️ 시급 설정</h2>
+    <div class="row">
+      <div>
+        <label>시간당 강의료(원)</label>
+        <input type="number" id="hourlyWage" placeholder="예: 30000" oninput="saveWage()">
+      </div>
+    </div>
+    <details style="margin-top:8px;">
+      <summary>구글시트 연동 설정</summary>
+      <div style="margin-top:10px;">
+        <label>Apps Script 웹앱 URL</label>
+        <input type="text" id="scriptUrl" placeholder="https://script.google.com/macros/s/.../exec" oninput="saveScriptUrl()">
+        <div class="sync-status" id="syncStatus">아직 연동 안 됨 — 일단 로컬에만 저장돼</div>
+      </div>
+    </details>
+  </div>
+
+  <div class="card" id="registerCard">
+    <h2 id="registerTitle">➕ 강의 등록</h2>
+    <div class="row">
+      <div>
+        <label>날짜</label>
+        <input type="date" id="lecDate">
+      </div>
+    </div>
+    <div class="row">
+      <div>
+        <label>시작 시간</label>
+        <input type="time" id="lecStart">
+      </div>
+      <div>
+        <label>종료 시간</label>
+        <input type="time" id="lecEnd">
+      </div>
+    </div>
+    <div class="row">
+      <div>
+        <label>강의명</label>
+        <input type="text" id="lecName" placeholder="예: 스마트폰 기초">
+      </div>
+    </div>
+    <div class="row">
+      <div>
+        <label>장소</label>
+        <input type="text" id="lecPlace" placeholder="예: 구로 디지털배움터">
+      </div>
+    </div>
+    <button class="btn" id="submitBtn" onclick="addLecture()">강의 추가</button>
+    <button class="btn btn-ghost" id="cancelEditBtn" style="display:none;margin-top:8px;" onclick="cancelEdit()">수정 취소</button>
+  </div>
+
+  <div class="card" id="nameSummaryCard" style="display:none;">
+    <h2>📋 이번 달 강의별 횟수</h2>
+    <div id="nameSummaryList"></div>
+  </div>
+
+  <div class="search-box">
+    <input type="text" id="searchInput" placeholder="날짜(예: 7/3) 또는 강의명으로 검색" oninput="renderList()">
+  </div>
+
+  <div class="card">
+    <h2>📅 기간으로 조회</h2>
+    <div class="row">
+      <div>
+        <label>시작일</label>
+        <input type="date" id="rangeStart">
+      </div>
+      <div>
+        <label>종료일</label>
+        <input type="date" id="rangeEnd">
+      </div>
+    </div>
+    <div class="row">
+      <button class="btn" onclick="applyRange()">기간 조회</button>
+      <button class="btn btn-ghost" onclick="clearRange()">초기화</button>
+    </div>
+  </div>
+
+  <div id="listArea"></div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const STORAGE_KEY = 'dbt_lectures_v1';
+const WAGE_KEY = 'dbt_wage_v1';
+const URL_KEY = 'dbt_script_url_v1';
+
+let state = {
+  lectures: JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]'),
+  wage: Number(localStorage.getItem(WAGE_KEY) || 0),
+  scriptUrl: localStorage.getItem(URL_KEY) || '',
+  range: null,
+};
+
+let viewMonth = new Date(); // 현재 보고 있는 달
+
+function todayStr(){
+  const d = new Date();
+  return d.toISOString().slice(0,10);
+}
+
+function init(){
+  document.getElementById('hourlyWage').value = state.wage || '';
+  document.getElementById('scriptUrl').value = state.scriptUrl || '';
+  document.getElementById('lecDate').value = todayStr();
+  updateMonthLabel();
+  renderList();
+  if(state.scriptUrl){ pullFromSheet(); }
+}
+
+function showToast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'), 1800);
+}
+
+function saveWage(){
+  state.wage = Number(document.getElementById('hourlyWage').value) || 0;
+  localStorage.setItem(WAGE_KEY, state.wage);
+  renderList();
+}
+
+function saveScriptUrl(){
+  state.scriptUrl = document.getElementById('scriptUrl').value.trim();
+  localStorage.setItem(URL_KEY, state.scriptUrl);
+}
+
+function saveLectures(){
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state.lectures));
+}
+
+function calcHours(start, end){
+  const [sh, sm] = start.split(':').map(Number);
+  const [eh, em] = end.split(':').map(Number);
+  let mins = (eh*60+em) - (sh*60+sm);
+  if(mins < 0) mins += 24*60;
+  return mins/60;
+}
+
+let editingId = null;
+
+function editLecture(id){
+  const lec = state.lectures.find(l => l.id === id);
+  if(!lec) return;
+  document.getElementById('lecDate').value = lec.date;
+  document.getElementById('lecStart').value = lec.start;
+  document.getElementById('lecEnd').value = lec.end;
+  document.getElementById('lecName').value = lec.name;
+  document.getElementById('lecPlace').value = lec.place;
+  editingId = id;
+  document.getElementById('registerTitle').textContent = '✎ 강의 수정';
+  document.getElementById('submitBtn').textContent = '수정 완료';
+  document.getElementById('cancelEditBtn').style.display = 'block';
+  document.getElementById('registerCard').scrollIntoView({behavior:'smooth'});
+}
+
+function cancelEdit(){
+  editingId = null;
+  document.getElementById('registerTitle').textContent = '➕ 강의 등록';
+  document.getElementById('submitBtn').textContent = '강의 추가';
+  document.getElementById('cancelEditBtn').style.display = 'none';
+  document.getElementById('lecName').value = '';
+  document.getElementById('lecPlace').value = '';
+  document.getElementById('lecStart').value = '';
+  document.getElementById('lecEnd').value = '';
+  document.getElementById('lecDate').value = todayStr();
+}
+
+function updateLecture(){
+  const date = document.getElementById('lecDate').value;
+  const start = document.getElementById('lecStart').value;
+  const end = document.getElementById('lecEnd').value;
+  const name = document.getElementById('lecName').value.trim();
+  const place = document.getElementById('lecPlace').value.trim();
+
+  if(!date || !start || !end || !name){
+    showToast('날짜·시간·강의명은 필수야');
+    return;
+  }
+
+  const idx = state.lectures.findIndex(l => l.id === editingId);
+  if(idx === -1){ cancelEdit(); return; }
+
+  state.lectures[idx] = {
+    ...state.lectures[idx],
+    date, start, end, name, place,
+    hours: calcHours(start, end)
+  };
+  state.lectures.sort((a,b)=> a.date.localeCompare(b.date) || a.start.localeCompare(b.start));
+  saveLectures();
+
+  const updated = state.lectures[idx];
+  cancelEdit();
+  renderList();
+  showToast('강의 수정됨');
+  if(state.scriptUrl) pushUpdateToSheet(updated);
+}
+
+async function pushUpdateToSheet(lec){
+  if(!state.scriptUrl) return;
+  try{
+    await fetch(state.scriptUrl, {
+      method:'POST', mode:'no-cors',
+      headers:{'Content-Type':'text/plain'},
+      body: JSON.stringify({action:'update', lecture: lec})
+    });
+  }catch(e){}
+}
+
+function addLecture(){
+  if(editingId){
+    updateLecture();
+    return;
+  }
+  const date = document.getElementById('lecDate').value;
+  const start = document.getElementById('lecStart').value;
+  const end = document.getElementById('lecEnd').value;
+  const name = document.getElementById('lecName').value.trim();
+  const place = document.getElementById('lecPlace').value.trim();
+
+  if(!date || !start || !end || !name){
+    showToast('날짜·시간·강의명은 필수야');
+    return;
+  }
+
+  const hours = calcHours(start, end);
+  const lec = {
+    id: Date.now().toString(36),
+    date, start, end, name, place, hours
+  };
+  state.lectures.push(lec);
+  state.lectures.sort((a,b)=> a.date.localeCompare(b.date) || a.start.localeCompare(b.start));
+  saveLectures();
+
+  document.getElementById('lecName').value = '';
+  document.getElementById('lecPlace').value = '';
+  document.getElementById('lecStart').value = '';
+  document.getElementById('lecEnd').value = '';
+
+  renderList();
+  showToast('강의 추가됨');
+  if(state.scriptUrl) pushToSheet(lec);
+}
+
+function deleteLecture(id){
+  state.lectures = state.lectures.filter(l => l.id !== id);
+  saveLectures();
+  renderList();
+  if(state.scriptUrl) pushDeleteToSheet(id);
+}
+
+function changeMonth(delta){
+  viewMonth.setMonth(viewMonth.getMonth() + delta);
+  updateMonthLabel();
+  renderList();
+}
+
+function updateMonthLabel(){
+  document.getElementById('monthLabel').textContent =
+    `${viewMonth.getFullYear()}년 ${viewMonth.getMonth()+1}월`;
+}
+
+function isSameMonth(dateStr){
+  const d = new Date(dateStr);
+  return d.getFullYear() === viewMonth.getFullYear() && d.getMonth() === viewMonth.getMonth();
+}
+
+function applyRange(){
+  const s = document.getElementById('rangeStart').value;
+  const e = document.getElementById('rangeEnd').value;
+  if(!s || !e){
+    showToast('시작일과 종료일을 모두 선택해줘');
+    return;
+  }
+  state.range = { start: s, end: e };
+  document.getElementById('searchInput').value = '';
+  renderList();
+}
+
+function clearRange(){
+  state.range = null;
+  document.getElementById('rangeStart').value = '';
+  document.getElementById('rangeEnd').value = '';
+  renderList();
+}
+
+function renderList(){
+  const query = document.getElementById('searchInput').value.trim().toLowerCase();
+  const listArea = document.getElementById('listArea');
+
+  let items = state.lectures.slice();
+  let rangeLabel = '';
+
+  if(query){
+    state.range = null; // 검색 입력하면 기간 조회는 해제
+    items = items.filter(l => {
+      const dateShort = `${Number(l.date.slice(5,7))}/${Number(l.date.slice(8,10))}`;
+      const isDateQuery = /^\d{1,2}\/\d{1,2}$/.test(query);
+      if(isDateQuery){
+        return dateShort === query; // 날짜 형식이면 정확히 일치할 때만
+      }
+      return l.name.toLowerCase().includes(query) ||
+             l.date.includes(query) ||
+             (l.place||'').toLowerCase().includes(query);
+    });
+  } else if(state.range){
+    items = items.filter(l => l.date >= state.range.start && l.date <= state.range.end);
+    rangeLabel = `${state.range.start} ~ ${state.range.end}`;
+  } else {
+    items = items.filter(l => isSameMonth(l.date));
+  }
+
+  // 월간 합계는 항상 viewMonth 기준
+  const monthItems = state.lectures.filter(l => isSameMonth(l.date));
+  const totalHours = monthItems.reduce((s,l)=> s + l.hours, 0);
+  const totalPay = Math.round(totalHours * (state.wage||0));
+  document.getElementById('monthTotal').innerHTML = totalPay.toLocaleString() + '<span>원</span>';
+  document.getElementById('monthHours').textContent = totalHours.toFixed(1);
+  document.getElementById('monthCount').textContent = monthItems.length;
+  document.getElementById('hourlyWageDisplay').textContent = (state.wage||0).toLocaleString();
+
+  // 강의별 횟수 요약
+  const nameCounts = {};
+  monthItems.forEach(l => {
+    if(!nameCounts[l.name]) nameCounts[l.name] = { count: 0, hours: 0 };
+    nameCounts[l.name].count += 1;
+    nameCounts[l.name].hours += l.hours;
+  });
+  const nameKeys = Object.keys(nameCounts);
+  const summaryCard = document.getElementById('nameSummaryCard');
+  if(nameKeys.length > 0){
+    summaryCard.style.display = 'block';
+    document.getElementById('nameSummaryList').innerHTML = nameKeys
+      .sort((a,b)=> nameCounts[b].count - nameCounts[a].count)
+      .map(name => `
+        <div class="lec-item" style="padding:10px 14px;">
+          <div class="lec-main">
+            <div class="lec-name">${escapeHtml(name)}</div>
+            <div class="lec-detail">총 ${nameCounts[name].hours.toFixed(1)}시간</div>
+          </div>
+          <div class="lec-pay">${nameCounts[name].count}회</div>
+        </div>`).join('');
+  } else {
+    summaryCard.style.display = 'none';
+  }
+
+  if(items.length === 0){
+    listArea.innerHTML = `<div class="empty">${query ? '검색 결과가 없어' : (rangeLabel ? rangeLabel + ' 기간에 등록된 강의가 없어' : '이 달엔 등록된 강의가 없어')}</div>`;
+    return;
+  }
+
+  // 날짜별로 그룹
+  const groups = {};
+  items.forEach(l => {
+    if(!groups[l.date]) groups[l.date] = [];
+    groups[l.date].push(l);
+  });
+
+  const today = todayStr();
+  let html = '';
+  Object.keys(groups).sort().forEach(date => {
+    const d = new Date(date);
+    const weekday = ['일','월','화','수','목','금','토'][d.getDay()];
+    const isToday = date === today;
+    html += `<div class="day-label ${isToday?'today':''}">${date.slice(5).replace('-','/')} (${weekday})${isToday?' · 오늘':''}</div>`;
+    groups[date].forEach(l => {
+      const pay = Math.round(l.hours * (state.wage||0));
+      html += `
+      <div class="lec-item ${isToday?'today-item':''}">
+        <div class="lec-main">
+          <div class="lec-name">${escapeHtml(l.name)}</div>
+          <div class="lec-detail">${l.start}–${l.end} · ${escapeHtml(l.place||'장소 미정')}</div>
+        </div>
+        <div class="lec-pay">${pay.toLocaleString()}원</div>
+        <button class="lec-del" style="color:var(--accent);" onclick="editLecture('${l.id}')" title="수정">✎</button>
+        <button class="lec-del" onclick="deleteLecture('${l.id}')" title="삭제">✕</button>
+      </div>`;
+    });
+  });
+  listArea.innerHTML = html;
+}
+
+function escapeHtml(str){
+  const div = document.createElement('div');
+  div.textContent = str;
+  return div.innerHTML;
+}
+
+/* ---------- 구글시트 연동 ---------- */
+function setSyncStatus(msg, type){
+  const el = document.getElementById('syncStatus');
+  el.textContent = msg;
+  el.className = 'sync-status ' + (type||'');
+}
+
+async function pushToSheet(lec){
+  if(!state.scriptUrl) return;
+  setSyncStatus('동기화 중...', '');
+  try{
+    await fetch(state.scriptUrl, {
+      method: 'POST',
+      mode: 'no-cors',
+      headers: {'Content-Type':'text/plain'},
+      body: JSON.stringify({action:'add', lecture: lec})
+    });
+    setSyncStatus('구글시트 저장 완료', 'ok');
+  }catch(e){
+    setSyncStatus('동기화 실패 — URL 확인해줘', 'err');
+  }
+}
+
+async function pushDeleteToSheet(id){
+  if(!state.scriptUrl) return;
+  try{
+    await fetch(state.scriptUrl, {
+      method:'POST', mode:'no-cors',
+      headers:{'Content-Type':'text/plain'},
+      body: JSON.stringify({action:'delete', id})
+    });
+  }catch(e){}
+}
+
+async function pullFromSheet(){
+  if(!state.scriptUrl) return;
+  setSyncStatus('구글시트에서 불러오는 중...', '');
+  try{
+    const res = await fetch(state.scriptUrl + '?action=list');
+    const data = await res.json();
+    if(Array.isArray(data.lectures)){
+      state.lectures = data.lectures;
+      saveLectures();
+      renderList();
+      setSyncStatus('구글시트와 동기화됨', 'ok');
+    }
+  }catch(e){
+    setSyncStatus('불러오기 실패 — 로컬 데이터로 표시 중', 'err');
+  }
+}
+
+init();
+</script>
+</body>
+</html>
